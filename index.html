@@ -78,6 +78,38 @@ h2 small{display:block;margin-top:8px;font:500 italic 15px var(--font);color:var
 .empty{color:var(--muted)}
 footer{width:calc(100% - 48px);max-width:1200px;margin:auto;padding:32px 0 56px 64px;border-top:1px solid var(--line);color:var(--muted);font-size:14px}
 
+
+/* карточки кликабельны */
+.player{cursor:pointer;transition:transform .15s,background .15s}
+.player:hover,.player:focus-visible{transform:translateY(-4px);background:#1b1b1b}
+
+/* окно игрока */
+dialog{border:0;padding:0;background:transparent;color:var(--text);max-width:none;max-height:none;margin:auto;width:min(960px,calc(100% - 24px))}
+dialog::backdrop{background:rgba(0,0,0,.85)}
+body:has(dialog[open]){overflow:hidden}
+.pm{position:relative;display:grid;grid-template-columns:260px minmax(0,1fr);background:var(--panel);border-top:3px solid var(--orange);max-height:calc(100vh - 32px);overflow:auto}
+.pm-close{position:absolute;top:8px;right:8px;z-index:2;width:44px;height:44px;background:var(--bg);color:#fff;border:1px solid var(--line);font:800 24px/1 var(--font);cursor:pointer}
+.pm-close:hover{background:var(--orange);color:#0a0a0a}
+.pm-side{background:#0f0f0f}
+.pm-main{padding:28px 28px 32px;min-width:0}
+.pm-main>:first-child{margin-top:0}
+.pm h3{font:500 italic 15px var(--font);color:var(--orange);text-transform:uppercase;margin:28px 0 12px}
+.links{display:flex;flex-wrap:wrap;gap:10px;padding-right:48px}
+.links a{padding:10px 18px;border:1px solid var(--orange);color:var(--orange);text-decoration:none;font:800 italic 13px var(--font);text-transform:uppercase}
+.links a:hover{background:var(--orange);color:#0a0a0a}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:10px}
+.kpi{background:#0f0f0f;padding:12px 14px}
+.kpi b{display:block;font:800 italic 22px var(--font);overflow-wrap:anywhere}
+.kpi span{color:var(--muted);font-size:13px}
+.tw{overflow-x:auto;margin-top:14px}
+.tw table{width:100%;border-collapse:collapse;font-size:15px}
+.tw th,.tw td{padding:8px 12px;text-align:left;white-space:nowrap;border-bottom:1px solid var(--line)}
+.tw th{color:var(--muted);font-weight:500;font-size:12px;text-transform:uppercase}
+.w{color:#5fd068;font-weight:600}.l{color:#ff6b5e;font-weight:600}
+.cross{display:flex;gap:12px;align-items:center;background:#0f0f0f;padding:10px 10px 10px 14px}
+.cross code{flex:1;min-width:0;overflow-wrap:anywhere;font-size:14px;color:#ddd}
+.cross button{padding:10px 16px;background:var(--orange);color:#0a0a0a;border:0;font:800 italic 13px var(--font);text-transform:uppercase;cursor:pointer}
+.cross button:hover{background:#fff}
 @media(max-width:1000px){.roster{grid-template-columns:repeat(3,minmax(0,1fr))}}
 @media(max-width:640px){.roster{grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}.roster.sm{grid-template-columns:repeat(2,minmax(0,1fr))}.nick,.roster.sm .nick{font-size:17px}.pinfo{padding:12px 12px 14px}}
 @media(max-width:700px){
@@ -85,6 +117,9 @@ footer{width:calc(100% - 48px);max-width:1200px;margin:auto;padding:32px 0 56px 
   section,footer{padding-left:44px}
   .achv li{grid-template-columns:1fr auto;gap:4px 12px}.year{grid-column:1/-1}
   .brand span{display:none}nav a{padding:8px 8px;font-size:13px}
+  .pm{grid-template-columns:1fr}
+  .pm-side{display:grid;grid-template-columns:110px 1fr;align-items:center}
+  .pm-main{padding:20px 16px 24px}
 }
 </style>
 </head>
@@ -135,6 +170,8 @@ footer{width:calc(100% - 48px);max-width:1200px;margin:auto;padding:32px 0 56px 
   </section>
 </main>
 
+<dialog id="pm" aria-labelledby="pmNick"><div class="pm" id="pmBody"></div></dialog>
+
 <footer id="footer"></footer>
 
 <script>
@@ -148,16 +185,31 @@ const CONFIG = {
 
   // Telegram-канал: имя без @ (из ссылки t.me/имя)
   telegram: {
-    channel: "pivkegaesport",     // ← замените на свой публичный канал
+    channel: "pivkegaesport",
     count: 6,             // сколько последних постов показывать
     // Запасной вариант, если авто-загрузка не сработала:
     // номер последнего поста (ссылка на пост t.me/канал/123 → 123). Можно не заполнять.
     latestPostId: 0
   },
 
+  // СТАТИСТИКА FACEIT (в карточке игрока, у кого указан faceit)
+  faceit: {
+    apiKey: "",   // ключ «Server side» с developers.faceit.com (виден всем в коде страницы!)
+    api: "",      // ИЛИ адрес вашего прокси вместо ключа (безопаснее), напр. "https://faceit.ваш-домен.workers.dev"
+    matches: 10   // сколько последних матчей показывать
+  },
+
   // СОСТАВ. photo — путь или ссылка на картинку (можно оставить пустым)
+  // Для окна с подробностями у любого игрока можно добавить:
+  //   faceit:   ссылка на профиль (https://www.faceit.com/ru/players/ник) или просто ник
+  //   steam:    ссылка на профиль Steam
+  //   telegram: @ник или ссылка
+  //   settings: { crosshair: "CSGO-xxxxx-...", sens: 0.9, dpi: 800, resolution: "1280x960",
+  //               scaling: "4:3 stretched", hz: "240 Гц", extra: { "Мышь": "Logitech G Pro X" } }
   roster: [
-    { nick: "Y0r1K",    name: "Ярослав Труфанов",   role: "Entry",  photo: "players/yorik.png" },
+    { nick: "Y0r1K",    name: "Ярослав Труфанов",   role: "Entry",  photo: "players/yorik.png",
+      faceit: "", steam: "", telegram: "",
+      settings: { crosshair: "", sens: "", dpi: "", resolution: "", scaling: "", hz: "", extra: {} } },
     { nick: "Crownus",  name: "Дмитрий Иванников",  role: "Anchor", photo: "" },
     { nick: "MaKsYA",   name: "Максим Новотоцких",  role: "Rifler", photo: "" },
     { nick: "3PLES",    name: "Константин Шабанов", role: "IGL",    photo: "players/3ples.png" },
@@ -176,14 +228,12 @@ const CONFIG = {
     { nick: "matsuni",  name: "Мария Наумова", role: "SMM",        photo: "" }
   ],
 
-  // ДОСТИЖЕНИЯ (пример — замените своими)
+  // ДОСТИЖЕНИЯ
   achievements: [
     { year: 2026, title: "YAR CS", event: "Чемпионат Ярославской обл.", place: "1 место" },
     { year: 2026, title: "MCT",    event: "MCT WCUP #1",                place: "1 место" },
     { year: 2026, title: "GUTS",   event: "GUTS NEWS: Sun Strike",      place: "1 место" },
     { year: 2026, title: "Heaven", event: "Heaven Major",               place: "1 место" }
-
-
   ],
 
   footer: "© 2026 PIVNAYA KEGA. Все права защищены светлым и нефильтрованным."
@@ -201,8 +251,9 @@ $("heroBtn").href = "https://t.me/" + CONFIG.telegram.channel;
 $("heroBtn").target = "_blank"; $("heroBtn").rel = "noopener";
 $("footer").textContent = CONFIG.footer;
 
-const card = p => `
-  <article class="player">
+const url = (v, base) => { v = String(v || "").trim(); if(!v) return ""; return /^https?:\/\//i.test(v) ? v : base + v.replace(/^@/, ""); };
+const card = (p, g, i) => `
+  <article class="player" tabindex="0" role="button" aria-label="Подробнее: ${esc(p.nick)}" data-g="${g}" data-i="${i}">
     <div class="photo">${p.photo ? `<img src="${esc(p.photo)}" alt="${esc(p.nick)}" loading="lazy">` : '<img class="ph" src="logo.png" alt="">'}</div>
     <div class="pinfo">
       <div class="nick">${esc(p.nick)}</div>
@@ -210,14 +261,106 @@ const card = p => `
       ${p.name ? `<div class="name">${esc(p.name)}</div>` : ""}
     </div>
   </article>`;
-function fill(listId, titleId, arr){
+function fill(listId, titleId, arr, g){
   const list = $(listId);
   if(!arr || !arr.length){ list.remove(); if(titleId) $(titleId).remove(); return; }
-  list.innerHTML = arr.map(card).join("");
+  list.innerHTML = arr.map((p, i) => card(p, g, i)).join("");
 }
-$("rosterList").innerHTML = CONFIG.roster.map(card).join("") || '<p class="empty">Состав скоро появится.</p>';
-fill("subsList","subsTitle",CONFIG.subs);
-fill("staffList","staffTitle",CONFIG.staff);
+$("rosterList").innerHTML = CONFIG.roster.map((p, i) => card(p, "roster", i)).join("") || '<p class="empty">Состав скоро появится.</p>';
+fill("subsList", "subsTitle", CONFIG.subs, "subs");
+fill("staffList", "staffTitle", CONFIG.staff, "staff");
+
+/* ---------- окно игрока ---------- */
+const dlg = $("pm"), pmBody = $("pmBody");
+const num = v => { const n = parseFloat(v); return isNaN(n) ? null : n; };
+const avg = a => a.length ? a.reduce((x, y) => x + y, 0) / a.length : null;
+const fmt = (v, d = 2) => v === null ? "—" : (Math.round(v * 10 ** d) / 10 ** d).toString();
+
+async function loadStats(nick, el){
+  const F = CONFIG.faceit || {};
+  const base = (F.api || "https://open.faceit.com/data/v4").replace(/\/$/, "");
+  const opt = F.apiKey ? { headers: { Authorization: "Bearer " + F.apiKey } } : {};
+  const get = async path => { const r = await fetch(base + path, opt); if(!r.ok) throw new Error(r.status); return r.json(); };
+  try{
+    const pl = await get("/players?nickname=" + encodeURIComponent(nick));
+    const gk = pl.games && pl.games.cs2 ? "cs2" : "csgo";
+    const g = (pl.games && pl.games[gk]) || {};
+    const st = await get(`/players/${pl.player_id}/games/${gk}/stats?limit=${F.matches || 10}`);
+    const rows = (st.items || []).map(x => x.stats || {});
+    if(!el.isConnected) return;
+    const wins = rows.filter(r => r.Result === "1").length;
+    const kpi = (v, l) => `<div class="kpi"><b>${v}</b><span>${l}</span></div>`;
+    const date = r => { let t = num(r["Match Finished At"]); if(!t) return "—"; if(t < 1e12) t *= 1000; return new Date(t).toLocaleDateString("ru-RU", {day:"2-digit", month:"2-digit"}); };
+    el.innerHTML = `
+      <div class="kpis">
+        ${kpi(g.faceit_elo ?? "—", "Elo")}
+        ${kpi(g.skill_level ?? "—", "Уровень")}
+        ${rows.length ? kpi(fmt(avg(rows.map(r => num(r["K/D Ratio"])).filter(n => n !== null))), "Средний K/D") : ""}
+        ${rows.length ? kpi(Math.round(wins / rows.length * 100) + "%", "Винрейт (" + rows.length + " матчей)") : ""}
+        ${rows.length ? kpi(fmt(avg(rows.map(r => num(r["Headshots %"])).filter(n => n !== null)), 0) + "%", "Средний HS") : ""}
+      </div>
+      ${rows.length ? `<div class="tw"><table>
+        <thead><tr><th>Дата</th><th>Карта</th><th>Счёт</th><th></th><th>K / D / A</th><th>K/D</th><th>HS</th></tr></thead>
+        <tbody>${rows.map(r => `<tr>
+          <td>${date(r)}</td><td>${esc(r.Map || "—")}</td><td>${esc(r.Score || "—")}</td>
+          <td class="${r.Result === "1" ? "w" : "l"}">${r.Result === "1" ? "W" : "L"}</td>
+          <td>${esc(r.Kills ?? "—")} / ${esc(r.Deaths ?? "—")} / ${esc(r.Assists ?? "—")}</td>
+          <td>${esc(r["K/D Ratio"] ?? "—")}</td><td>${esc(r["Headshots %"] ?? "—")}%</td></tr>`).join("")}
+        </tbody></table></div>` : '<p class="empty">Матчей пока нет.</p>'}`;
+  }catch(e){
+    if(el.isConnected) el.innerHTML = '<p class="empty">Не удалось загрузить статистику Faceit. Откройте профиль по ссылке выше.</p>';
+  }
+}
+
+function openPlayer(p){
+  const F = CONFIG.faceit || {}, s = p.settings || {};
+  const fz = String(p.faceit || "").trim();
+  const m = /\/players\/([^\/?#]+)/i.exec(fz);
+  const nick = m ? decodeURIComponent(m[1]) : (fz && !/^https?:/i.test(fz) ? fz : "");
+  const links = [
+    nick && ["Faceit", /^https?:/i.test(fz) ? fz : "https://www.faceit.com/en/players/" + encodeURIComponent(nick)],
+    p.steam && ["Steam", url(p.steam, "https://steamcommunity.com/id/")],
+    p.telegram && ["Telegram", url(p.telegram, "https://t.me/")]
+  ].filter(Boolean);
+  const canStats = !!(nick && (F.apiKey || F.api));
+  const edpi = s.dpi && s.sens ? Math.round(s.dpi * s.sens * 100) / 100 : "";
+  const items = [["Сенса", s.sens], ["DPI", s.dpi], ["eDPI", edpi], ["Разрешение", s.resolution], ["Формат", s.scaling], ["Герцовка", s.hz]]
+    .concat(Object.entries(s.extra || {})).filter(([, v]) => v !== undefined && v !== null && v !== "");
+  pmBody.innerHTML = `
+    <button class="pm-close" type="button" aria-label="Закрыть" data-close>×</button>
+    <div class="pm-side">
+      <div class="photo">${p.photo ? `<img src="${esc(p.photo)}" alt="${esc(p.nick)}">` : '<img class="ph" src="logo.png" alt="">'}</div>
+      <div class="pinfo">
+        <div class="nick" id="pmNick">${esc(p.nick)}</div>
+        ${p.role ? `<div class="role">${esc(p.role)}</div>` : ""}
+        ${p.name ? `<div class="name">${esc(p.name)}</div>` : ""}
+      </div>
+    </div>
+    <div class="pm-main">
+      ${links.length ? `<div class="links">${links.map(([n, h]) => `<a href="${esc(h)}" target="_blank" rel="noopener">${n}</a>`).join("")}</div>` : ""}
+      ${canStats ? '<h3>Последние матчи Faceit</h3><div id="pmStats"><p class="empty">Загружаем…</p></div>' : ""}
+      ${s.crosshair ? `<h3>Прицел</h3><div class="cross"><code>${esc(s.crosshair)}</code><button type="button" data-copy="${esc(s.crosshair)}">Копировать</button></div>` : ""}
+      ${items.length ? `<h3>Настройки</h3><div class="kpis">${items.map(([l, v]) => `<div class="kpi"><b>${esc(v)}</b><span>${esc(l)}</span></div>`).join("")}</div>` : ""}
+      ${!links.length && !canStats && !s.crosshair && !items.length ? '<p class="empty">Подробная информация скоро появится.</p>' : ""}
+    </div>`;
+  if(!dlg.open) dlg.showModal();
+  if(canStats) loadStats(nick, $("pmStats"));
+}
+const openCard = c => { const p = (CONFIG[c.dataset.g] || [])[+c.dataset.i]; if(p) openPlayer(p); };
+document.addEventListener("click", e => {
+  const c = e.target.closest(".player[data-g]"); if(c) return openCard(c);
+  if(e.target.closest("[data-close]") || e.target === dlg) return dlg.close();
+  const b = e.target.closest("[data-copy]");
+  if(b){
+    const t = b.textContent;
+    (navigator.clipboard ? navigator.clipboard.writeText(b.dataset.copy) : Promise.reject())
+      .then(() => b.textContent = "Скопировано", () => b.textContent = "Скопируйте вручную")
+      .finally(() => setTimeout(() => b.textContent = t, 1600));
+  }
+});
+document.addEventListener("keydown", e => {
+  if((e.key === "Enter" || e.key === " ") && e.target.matches && e.target.matches(".player[data-g]")){ e.preventDefault(); openCard(e.target); }
+});
 
 $("achvList").innerHTML = CONFIG.achievements.map(a => `
   <li>
