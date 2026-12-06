@@ -74,7 +74,18 @@ h2 small{display:block;margin-top:8px;font:500 italic 15px var(--font);color:var
 .aevent{color:var(--muted);font-size:15px}
 .place{font:800 italic 22px var(--font);color:var(--orange);white-space:nowrap}
 
-.news{display:grid;grid-template-columns:repeat(auto-fill,minmax(320px,1fr));gap:20px;align-items:start}
+.news{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:20px}
+.ncard{display:flex;flex-direction:column;background:var(--panel);border-bottom:3px solid var(--orange);text-decoration:none;transition:transform .15s,background .15s}
+.ncard:hover,.ncard:focus-visible{transform:translateY(-4px);background:#1b1b1b}
+.nimg{position:relative;aspect-ratio:16/9;background:#0f0f0f;overflow:hidden}
+.nimg img{width:100%;height:100%;object-fit:cover;display:block}
+.nimg .play{position:absolute;left:50%;top:50%;width:56px;height:56px;margin:-28px 0 0 -28px;background:rgba(10,10,10,.8);border:2px solid var(--orange);border-radius:50%}
+.nimg .play:after{content:"";position:absolute;left:22px;top:16px;border-left:16px solid var(--orange);border-top:11px solid transparent;border-bottom:11px solid transparent}
+.nbody{display:flex;flex-direction:column;gap:10px;padding:18px 20px 20px;flex:1}
+.ndate{font:500 italic 13px var(--font);color:var(--orange);text-transform:uppercase}
+.ntext{white-space:pre-line;color:#e8e8e8;font-size:16px;line-height:1.5;overflow-wrap:anywhere}
+.nmore{margin-top:auto;padding-top:6px;font:800 italic 13px var(--font);text-transform:uppercase;color:var(--muted)}
+.ncard:hover .nmore{color:var(--orange)}
 .empty{color:var(--muted)}
 footer{width:calc(100% - 48px);max-width:1200px;margin:auto;padding:32px 0 56px 64px;border-top:1px solid var(--line);color:var(--muted);font-size:14px}
 
@@ -186,10 +197,7 @@ const CONFIG = {
   // Telegram-канал: имя без @ (из ссылки t.me/имя)
   telegram: {
     channel: "pivkegaesport",
-    count: 6,             // сколько последних постов показывать
-    // Запасной вариант, если авто-загрузка не сработала:
-    // номер последнего поста (ссылка на пост t.me/канал/123 → 123). Можно не заполнять.
-    latestPostId: 0
+    count: 6              // сколько последних постов показывать
   },
 
   // СТАТИСТИКА FACEIT (в карточке игрока, у кого указан faceit)
@@ -392,10 +400,10 @@ $("achvList").innerHTML = CONFIG.achievements.map(a => `
   box.innerHTML = h;
 })();
 
-/* Новости: список последних постов берём с публичной страницы t.me/s/канал,
-   сами посты показываем официальным виджетом Telegram */
+/* Новости: читаем публичную страницу t.me/s/канал и рисуем свои карточки */
 (function(){
   const t = CONFIG.telegram, box = $("newsList");
+  const tgLink = '<a href="https://t.me/' + esc(t.channel) + '" target="_blank" rel="noopener">Telegram</a>';
   if(!t.channel){ box.innerHTML = '<p class="empty">Новости пока не подключены.</p>'; return; }
 
   const proxies = [
@@ -408,35 +416,48 @@ $("achvList").innerHTML = CONFIG.achievements.map(a => `
     try{ const r = await fetch(url, {signal:c.signal}); if(!r.ok) throw 0; return await r.text(); }
     finally{ clearTimeout(timer); }
   }
-  async function latestIds(){
+  const bg = el => { const m = el && /url\(['"]?([^'")]+)/.exec(el.getAttribute("style") || ""); return m ? m[1] : ""; };
+  function parse(html){
+    const doc = new DOMParser().parseFromString(html, "text/html");
+    return [...doc.querySelectorAll(".tgme_widget_message[data-post]")].map(m => {
+      const te = m.querySelector(".tgme_widget_message_text");
+      let text = "";
+      if(te){ te.querySelectorAll("br").forEach(b => b.replaceWith("\n")); text = te.textContent.trim(); }
+      const time = m.querySelector("time");
+      return {
+        link: "https://t.me/" + m.dataset.post,
+        text,
+        img: bg(m.querySelector(".tgme_widget_message_photo_wrap, .tgme_widget_message_video_thumb, .tgme_widget_message_roundvideo_thumb")),
+        video: !!m.querySelector(".tgme_widget_message_video_wrap, .tgme_widget_message_roundvideo_wrap"),
+        date: time ? time.getAttribute("datetime") : ""
+      };
+    }).filter(p => p.text || p.img);
+  }
+  async function load(){
     const page = "https://t.me/s/" + t.channel;
-    const re = new RegExp('data-post="' + t.channel + '/(\\d+)"', "gi");
     for(const mk of proxies){
       try{
-        const html = await fetchWithTimeout(mk(page), 7000);
-        const ids = [...new Set([...html.matchAll(re)].map(m => +m[1]))].sort((a,b) => b-a);
-        if(ids.length) return ids.slice(0, t.count);
+        const posts = parse(await fetchWithTimeout(mk(page), 8000));
+        if(posts.length) return posts.slice(-t.count).reverse();
       }catch(e){}
     }
     return null;
   }
-  function render(ids){
-    box.innerHTML = "";
-    ids.forEach(id => {
-      const s = document.createElement("script");
-      s.async = true; s.src = "https://telegram.org/js/telegram-widget.js?22";
-      s.setAttribute("data-telegram-post", t.channel + "/" + id);
-      s.setAttribute("data-width", "100%"); s.setAttribute("data-dark", "1");
-      box.appendChild(s);
-    });
-  }
+  const cut = (s, n) => s.length > n ? s.slice(0, n).replace(/\s+\S*$/, "") + "…" : s;
+  const dateStr = d => d ? new Date(d).toLocaleDateString("ru-RU", {day:"numeric", month:"long", year:"numeric"}) : "";
+
   box.innerHTML = '<p class="empty">Загружаем новости…</p>';
-  latestIds().then(ids => {
-    if(!ids && t.latestPostId){
-      ids = Array.from({length:t.count}, (_,i) => t.latestPostId - i).filter(n => n > 0);
-    }
-    if(ids) render(ids);
-    else box.innerHTML = '<p class="empty">Не удалось загрузить новости. Читайте нас в <a href="https://t.me/' + esc(t.channel) + '" target="_blank" rel="noopener">Telegram</a>.</p>';
+  load().then(posts => {
+    if(!posts){ box.innerHTML = '<p class="empty">Не удалось загрузить новости. Читайте нас в ' + tgLink + '.</p>'; return; }
+    box.innerHTML = posts.map(p => `
+      <a class="ncard" href="${esc(p.link)}" target="_blank" rel="noopener">
+        ${p.img ? `<div class="nimg"><img src="${esc(p.img)}" alt="" loading="lazy" referrerpolicy="no-referrer" onerror="this.parentNode.remove()">${p.video ? '<span class="play" aria-hidden="true"></span>' : ""}</div>` : ""}
+        <div class="nbody">
+          <span class="ndate">${esc(dateStr(p.date))}</span>
+          ${p.text ? `<p class="ntext">${esc(cut(p.text, 260))}</p>` : ""}
+          <span class="nmore">Читать в Telegram →</span>
+        </div>
+      </a>`).join("");
   });
 })();
 </script>
