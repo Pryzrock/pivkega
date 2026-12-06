@@ -1,0 +1,287 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>PIVNAYA KEGA — eSports Team</title>
+<link rel="icon" href="favicon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Montserrat:ital,wght@0,400;0,500;1,500;1,800&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#0a0a0a;--panel:#141414;--line:#2a2a2a;--text:#fff;--muted:#9a9a9a;--orange:#ff9500;
+  --font:'Montserrat','Segoe UI',Arial,sans-serif}
+*{box-sizing:border-box;margin:0}
+html{scroll-behavior:smooth;scroll-padding-top:70px}
+body{background:var(--bg);color:var(--text);font:400 17px/1.6 var(--font);overflow-x:hidden}
+a{color:inherit}
+:focus-visible{outline:3px solid var(--orange);outline-offset:3px}
+.it{font-style:italic}
+@media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
+
+/* искры */
+#sparks{position:absolute;inset:0;overflow:hidden;pointer-events:none;z-index:0}
+#sparks i{position:absolute;width:10px;height:26px;border-radius:50%;background:var(--orange);filter:blur(4px);opacity:.55}
+
+header{position:sticky;top:0;z-index:10;background:rgba(10,10,10,.92);backdrop-filter:blur(8px);border-bottom:1px solid var(--line)}
+.bar{max-width:1200px;margin:auto;padding:10px 24px;display:flex;align-items:center;justify-content:space-between}
+.brand{display:flex;align-items:center;gap:12px;text-decoration:none;font:800 italic 18px var(--font)}
+.brand img{width:40px;height:40px}
+nav{display:flex;gap:4px}
+nav a{padding:8px 14px;text-decoration:none;font:500 italic 15px var(--font);color:var(--muted);text-transform:uppercase}
+nav a:hover{color:var(--orange)}
+
+/* hero */
+.hero{position:relative;padding:0 24px}
+.frame{position:relative;max-width:1200px;margin:auto;padding:0 0 0 64px;z-index:1}
+.vline{position:absolute;left:0;top:0;bottom:0;width:1px;background:#fff}
+.hline{position:absolute;left:-24px;right:-24px;top:64px;height:1px;background:#fff}
+.plus{position:absolute;left:-10px;top:54px;width:21px;height:21px;background:var(--bg)}
+.plus:before,.plus:after{content:"";position:absolute;background:#fff}
+.plus:before{left:9px;top:1px;width:2px;height:19px}.plus:after{top:9px;left:1px;height:2px;width:19px}
+.ticker{height:64px;display:flex;align-items:center;font:500 italic 15px var(--font);letter-spacing:.02em}
+.ticker{gap:18px}
+.ticker b{color:var(--orange);font-weight:500}
+.ticker .sep{display:block;width:6px;height:12px;background:var(--orange);transform:skewX(-20deg)}
+.hero h1{font:800 italic clamp(44px,10.5vw,138px)/1 var(--font);text-transform:uppercase;letter-spacing:-.01em;padding-top:36px}
+.hero .sub{font:500 italic clamp(20px,3.4vw,38px) var(--font);color:var(--orange);text-transform:uppercase;margin-top:6px}
+.hero .lead{max-width:520px;margin:28px 0 0;color:var(--muted)}
+.btn{display:inline-block;margin:28px 0 96px;padding:14px 28px;background:var(--orange);color:#0a0a0a;font:800 italic 15px var(--font);text-transform:uppercase;text-decoration:none;transform:skewX(-8deg)}
+.btn:hover{background:#fff}
+
+section{position:relative;width:calc(100% - 48px);max-width:1200px;margin:auto;padding:72px 0 72px 64px;border-top:1px solid var(--line)}
+section:before{content:"";position:absolute;left:0;top:0;bottom:0;width:1px;background:#fff}
+h2{font:800 italic clamp(30px,5vw,56px)/1 var(--font);text-transform:uppercase;margin-bottom:40px}
+h2 small{display:block;margin-top:8px;font:500 italic 15px var(--font);color:var(--orange)}
+
+.roster{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:20px}
+.player{background:var(--panel);border-bottom:3px solid var(--orange)}
+.photo{aspect-ratio:1;display:grid;place-items:center;background:#0f0f0f;overflow:hidden}
+.photo img{width:100%;height:100%;object-fit:cover}
+.photo .ph{width:50%;opacity:.25}
+.pinfo{padding:16px 20px 20px}
+.gt{font:500 italic 15px var(--font);color:var(--orange);text-transform:uppercase;margin:40px 0 16px}
+.gt:first-child{margin-top:0}
+.roster.sm{grid-template-columns:repeat(auto-fill,180px)}
+.roster.sm .nick{font-size:20px}
+.nick{font:800 italic 22px var(--font);text-transform:uppercase;overflow-wrap:anywhere}
+.role{color:var(--orange);font:500 italic 15px var(--font);text-transform:uppercase}
+.name{color:var(--muted);font-size:15px}
+
+.achv{list-style:none;padding:0}
+.achv li{display:grid;grid-template-columns:90px 1fr auto;gap:20px;align-items:baseline;padding:20px 0;border-bottom:1px solid var(--line)}
+.year{font:500 italic 18px var(--font);color:var(--muted)}
+.atitle{font:800 italic 20px var(--font);text-transform:uppercase}
+.aevent{color:var(--muted);font-size:15px}
+.place{font:800 italic 22px var(--font);color:var(--orange);white-space:nowrap}
+
+.news{display:grid;grid-template-columns:repeat(auto-fill,minmax(320px,1fr));gap:20px;align-items:start}
+.empty{color:var(--muted)}
+footer{width:calc(100% - 48px);max-width:1200px;margin:auto;padding:32px 0 56px 64px;border-top:1px solid var(--line);color:var(--muted);font-size:14px}
+
+@media(max-width:1000px){.roster{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media(max-width:640px){.roster{grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}.roster.sm{grid-template-columns:repeat(2,minmax(0,1fr))}.nick,.roster.sm .nick{font-size:17px}.pinfo{padding:12px 12px 14px}}
+@media(max-width:700px){
+  .frame{padding-left:44px}
+  section,footer{padding-left:44px}
+  .achv li{grid-template-columns:1fr auto;gap:4px 12px}.year{grid-column:1/-1}
+  .brand span{display:none}nav a{padding:8px 8px;font-size:13px}
+}
+</style>
+</head>
+<body>
+
+<header>
+  <div class="bar">
+    <a class="brand" href="#top"><img src="logo.png" alt=""><span>PIVNAYA KEGA</span></a>
+    <nav aria-label="Меню">
+      <a href="#roster">Состав</a>
+      <a href="#achievements">Достижения</a>
+      <a href="#news">Новости</a>
+    </nav>
+  </div>
+</header>
+
+<main id="top">
+  <div class="hero">
+    <div id="sparks" aria-hidden="true"></div>
+    <div class="frame">
+      <div class="vline"></div><div class="hline"></div><div class="plus"></div>
+      <div class="ticker"><span>51.6559° <b>N</b></span><i class="sep" aria-hidden="true"></i><span>39.2160° <b>W</b></span></div>
+      <h1 id="heroTitle"></h1>
+      <p class="sub" id="heroSub"></p>
+      <p class="lead" id="heroText"></p>
+      <a class="btn" id="heroBtn" href="#news">Мы в Telegram</a>
+    </div>
+  </div>
+
+  <section id="roster">
+    <h2>Состав<small>Active roster</small></h2>
+    <p class="gt">Основной состав</p>
+    <div class="roster" id="rosterList"></div>
+    <p class="gt" id="subsTitle">Замены</p>
+    <div class="roster sm" id="subsList"></div>
+    <p class="gt" id="staffTitle">Тренерский штаб</p>
+    <div class="roster sm" id="staffList"></div>
+  </section>
+
+  <section id="achievements">
+    <h2>Достижения<small>Results</small></h2>
+    <ul class="achv" id="achvList"></ul>
+  </section>
+
+  <section id="news">
+    <h2>Новости<small>From our Telegram</small></h2>
+    <div class="news" id="newsList"></div>
+  </section>
+</main>
+
+<footer id="footer"></footer>
+
+<script>
+/* ============================================================
+   НАСТРОЙКИ — редактируйте только этот блок
+   ============================================================ */
+const CONFIG = {
+  teamName: "PIVNAYA KEGA",
+  subtitle: "eSports Organisation",
+  description: "Российский киберспортивный микс (с 2024 г.), собранный в г. Воронеж.",
+
+  // Telegram-канал: имя без @ (из ссылки t.me/имя)
+  telegram: {
+    channel: "pivkegaesport",     // ← замените на свой публичный канал
+    count: 6,             // сколько последних постов показывать
+    // Запасной вариант, если авто-загрузка не сработала:
+    // номер последнего поста (ссылка на пост t.me/канал/123 → 123). Можно не заполнять.
+    latestPostId: 0
+  },
+
+  // СОСТАВ. photo — путь или ссылка на картинку (можно оставить пустым)
+  roster: [
+    { nick: "Y0r1K",    name: "Ярослав Труфанов",   role: "Entry",  photo: "https://i.postimg.cc/ZYv2pcFT/yorikk.png" },
+    { nick: "Crownus",  name: "Дмитрий Иванников",  role: "Anchor", photo: "" },
+    { nick: "MaKsYA",   name: "Максим Новотоцких",  role: "Rifler", photo: "" },
+    { nick: "3PLES",    name: "Константин Шабанов", role: "IGL",    photo: "https://i.postimg.cc/Z54Qkhkm/3plesss.png" },
+    { nick: "3ABNCNM",  name: "Кирилл Кегалов",     role: "AWPer",  photo: "https://i.postimg.cc/PrGc4w2J/3abnc.png" }
+  ],
+
+  // ЗАМЕНЫ (можно удалить все строки — блок скроется)
+  subs: [
+    { nick: "arti4e",  name: "Артем Чернышов", role: "Anchor", photo: "https://i.postimg.cc/wBBbvcjY/artik.png" },
+    { nick: "Traweru", name: "Петр Калягин",   role: "Anchor", photo: "https://i.postimg.cc/P5yRTFhz/petek.png" }
+  ],
+
+  // ТРЕНЕР И ШТАБ
+  staff: [
+    { nick: "Pryzrock", name: "Олег Зимин",    role: "Head Coach", photo: "https://i.postimg.cc/gjMWwkbr/pryzcoach.png" },
+    { nick: "matsuni",  name: "Мария Наумова", role: "SMM",        photo: "" }
+  ],
+
+  // ДОСТИЖЕНИЯ (пример — замените своими)
+  achievements: [
+    { year: 2026, title: "YAR CS", event: "Чемпионат Ярославской обл.", place: "1 место" },
+    { year: 2026, title: "MCT",    event: "MCT WCUP #1",                place: "1 место" },
+    { year: 2026, title: "GUTS",   event: "GUTS NEWS: Sun Strike",      place: "1 место" },
+    { year: 2026, title: "Heaven", event: "HEaven Major",               place: "1 место" }
+
+
+  ],
+
+  footer: "© 2026 PIVNAYA KEGA. Все права защищены светлым и нефильтрованным."
+};
+/* ============================================================ */
+
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+
+document.title = CONFIG.teamName + " — " + CONFIG.subtitle.toLowerCase();
+$("heroTitle").textContent = CONFIG.teamName;
+$("heroSub").textContent = CONFIG.subtitle;
+$("heroText").textContent = CONFIG.description;
+$("heroBtn").href = "https://t.me/" + CONFIG.telegram.channel;
+$("heroBtn").target = "_blank"; $("heroBtn").rel = "noopener";
+$("footer").textContent = CONFIG.footer;
+
+const card = p => `
+  <article class="player">
+    <div class="photo">${p.photo ? `<img src="${esc(p.photo)}" alt="${esc(p.nick)}" loading="lazy">` : '<img class="ph" src="logo.png" alt="">'}</div>
+    <div class="pinfo">
+      <div class="nick">${esc(p.nick)}</div>
+      ${p.role ? `<div class="role">${esc(p.role)}</div>` : ""}
+      ${p.name ? `<div class="name">${esc(p.name)}</div>` : ""}
+    </div>
+  </article>`;
+function fill(listId, titleId, arr){
+  const list = $(listId);
+  if(!arr || !arr.length){ list.remove(); if(titleId) $(titleId).remove(); return; }
+  list.innerHTML = arr.map(card).join("");
+}
+$("rosterList").innerHTML = CONFIG.roster.map(card).join("") || '<p class="empty">Состав скоро появится.</p>';
+fill("subsList","subsTitle",CONFIG.subs);
+fill("staffList","staffTitle",CONFIG.staff);
+
+$("achvList").innerHTML = CONFIG.achievements.map(a => `
+  <li>
+    <span class="year">${esc(a.year)}</span>
+    <span><span class="atitle">${esc(a.title)}</span><br><span class="aevent">${esc(a.event)}</span></span>
+    <span class="place">${esc(a.place)}</span>
+  </li>`).join("") || '<p class="empty">Достижения скоро появятся.</p>';
+
+/* искры на фоне (как на баннере) */
+(function(){
+  const box = $("sparks"); let h = "";
+  for(let i = 0; i < 14; i++){
+    h += `<i style="left:${Math.random()*100}%;top:${Math.random()*100}%;transform:rotate(${Math.random()*180}deg) scale(${.5+Math.random()*.9});opacity:${.25+Math.random()*.45}"></i>`;
+  }
+  box.innerHTML = h;
+})();
+
+/* Новости: список последних постов берём с публичной страницы t.me/s/канал,
+   сами посты показываем официальным виджетом Telegram */
+(function(){
+  const t = CONFIG.telegram, box = $("newsList");
+  if(!t.channel){ box.innerHTML = '<p class="empty">Новости пока не подключены.</p>'; return; }
+
+  const proxies = [
+    u => "https://api.allorigins.win/raw?url=" + encodeURIComponent(u),
+    u => "https://corsproxy.io/?url=" + encodeURIComponent(u),
+    u => "https://api.codetabs.com/v1/proxy?quest=" + encodeURIComponent(u)
+  ];
+  async function fetchWithTimeout(url, ms){
+    const c = new AbortController(), timer = setTimeout(() => c.abort(), ms);
+    try{ const r = await fetch(url, {signal:c.signal}); if(!r.ok) throw 0; return await r.text(); }
+    finally{ clearTimeout(timer); }
+  }
+  async function latestIds(){
+    const page = "https://t.me/s/" + t.channel;
+    const re = new RegExp('data-post="' + t.channel + '/(\\d+)"', "gi");
+    for(const mk of proxies){
+      try{
+        const html = await fetchWithTimeout(mk(page), 7000);
+        const ids = [...new Set([...html.matchAll(re)].map(m => +m[1]))].sort((a,b) => b-a);
+        if(ids.length) return ids.slice(0, t.count);
+      }catch(e){}
+    }
+    return null;
+  }
+  function render(ids){
+    box.innerHTML = "";
+    ids.forEach(id => {
+      const s = document.createElement("script");
+      s.async = true; s.src = "https://telegram.org/js/telegram-widget.js?22";
+      s.setAttribute("data-telegram-post", t.channel + "/" + id);
+      s.setAttribute("data-width", "100%"); s.setAttribute("data-dark", "1");
+      box.appendChild(s);
+    });
+  }
+  box.innerHTML = '<p class="empty">Загружаем новости…</p>';
+  latestIds().then(ids => {
+    if(!ids && t.latestPostId){
+      ids = Array.from({length:t.count}, (_,i) => t.latestPostId - i).filter(n => n > 0);
+    }
+    if(ids) render(ids);
+    else box.innerHTML = '<p class="empty">Не удалось загрузить новости. Читайте нас в <a href="https://t.me/' + esc(t.channel) + '" target="_blank" rel="noopener">Telegram</a>.</p>';
+  });
+})();
+</script>
+</body>
+</html>
