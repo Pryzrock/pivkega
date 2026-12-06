@@ -194,7 +194,7 @@ const CONFIG = {
 
   // СТАТИСТИКА FACEIT (в карточке игрока, у кого указан faceit)
   faceit: {
-    apiKey: "",   // ключ «Server side» с developers.faceit.com (виден всем в коде страницы!)
+    apiKey: "b0e0b587-ba8e-4c8a-a490-7f885621ab0a",   // ключ «Server side» с developers.faceit.com (виден всем в коде страницы!)
     api: "",      // ИЛИ адрес вашего прокси вместо ключа (безопаснее), напр. "https://faceit.ваш-домен.workers.dev"
     matches: 10   // сколько последних матчей показывать
   },
@@ -208,23 +208,37 @@ const CONFIG = {
   //               scaling: "4:3 stretched", hz: "240 Гц", extra: { "Мышь": "Logitech G Pro X" } }
   roster: [
     { nick: "Y0r1K",    name: "Ярослав Труфанов",   role: "Entry",  photo: "players/yorik.png",
-      faceit: "", steam: "", telegram: "",
+      faceit: "https://www.faceit.com/ru/players/YarMusorDrop", steam: "https://steamcommunity.com/profiles/76561198929016105", telegram: "https://t.me/Y0R1Kss",
       settings: { crosshair: "", sens: "", dpi: "", resolution: "", scaling: "", hz: "", extra: {} } },
-    { nick: "Crownus",  name: "Дмитрий Иванников",  role: "Anchor", photo: "" },
-    { nick: "MaKsYA",   name: "Максим Новотоцких",  role: "Rifler", photo: "" },
-    { nick: "3PLES",    name: "Константин Шабанов", role: "IGL",    photo: "players/3ples.png" },
-    { nick: "3ABNCNM",  name: "Кирилл Кегалов",     role: "AWPer",  photo: "players/zavisim.png" }
+    { nick: "Crownus",  name: "Дмитрий Иванников",  role: "Anchor", photo: "",
+      faceit: "https://www.faceit.com/ru/players/Crownuss", steam: "https://steamcommunity.com/id/4ij/", telegram: "https://t.me/crownuss",
+      settings: { crosshair: "", sens: "", dpi: "", resolution: "", scaling: "", hz: "", extra: {} } },
+    { nick: "MaKsYA",   name: "Максим Новотоцких",  role: "Rifler", photo: "",
+      faceit: "https://www.faceit.com/ru/players/_MaKsYA-", steam: "https://steamcommunity.com/id/MaKsYA___/", telegram: "https://t.me/MaKsYA_1",
+      settings: { crosshair: "", sens: "", dpi: "", resolution: "", scaling: "", hz: "", extra: {} }},
+    { nick: "3PLES",    name: "Константин Шабанов", role: "IGL",    photo: "players/3ples.png",
+      faceit: "https://www.faceit.com/ru/players/3pleS-", steam: "https://steamcommunity.com/id/KoZee--/", telegram: "https://t.me/th0u54nd3n3m135",
+      settings: { crosshair: "", sens: "", dpi: "", resolution: "", scaling: "", hz: "", extra: {} }},
+    { nick: "3ABNCNM",  name: "Кирилл Кегалов",     role: "AWPer",  photo: "players/zavisim.png",
+      faceit: "https://www.faceit.com/ru/players/3ABNCNM", steam: "https://steamcommunity.com/profiles/76561199011506930", telegram: "https://t.me/puzo19",
+      settings: { crosshair: "", sens: "", dpi: "", resolution: "", scaling: "", hz: "", extra: {} }}
   ],
 
   // ЗАМЕНЫ (можно удалить все строки — блок скроется)
   subs: [
-    { nick: "arti4e",  name: "Артем Чернышов", role: "Anchor", photo: "players/arti4e.png" },
-    { nick: "Traweru", name: "Петр Калягин",   role: "Anchor", photo: "players/traweru.png" }
+    { nick: "arti4e",  name: "Артем Чернышов", role: "Anchor", photo: "players/arti4e.png",
+      faceit: "https://www.faceit.com/ru/players/uzsKHwTW07", steam: "https://steamcommunity.com/id/Tinkerrrrrrr/", telegram: "https://t.me/arti4ee",
+      settings: { crosshair: "", sens: "", dpi: "", resolution: "", scaling: "", hz: "", extra: {} }},
+    { nick: "Traweru", name: "Петр Калягин",   role: "Anchor", photo: "players/traweru.png",
+      faceit: "https://www.faceit.com/ru/players/Traweru", steam: "https://steamcommunity.com/id/221387/", telegram: "https://t.me/Pet3k",
+      settings: { crosshair: "", sens: "", dpi: "", resolution: "", scaling: "", hz: "", extra: {} }}
   ],
 
   // ТРЕНЕР И ШТАБ
   staff: [
-    { nick: "Pryzrock", name: "Олег Зимин",    role: "Head Coach", photo: "players/pryz.png" },
+    { nick: "Pryzrock", name: "Олег Зимин",    role: "Head Coach", photo: "players/pryz.png",
+      faceit: "https://www.faceit.com/ru/players/Pryzrock", steam: "https://steamcommunity.com/profiles/76561198929016105", telegram: "https://t.me/Y0R1Kss",
+      settings: { crosshair: "CSuXmGky6jYXBJh6qscjzFjEr6MyK9XPKu6bKPNRUHDfVP", sens: "1.67", dpi: "600", resolution: "1280x1024", scaling: "4:3", hz: "240", extra: { "AULA WIN68 HE PRO / Logitech G PRO Superlite 2 / VXE N9 Ultra / Extremum Limited L Mousepad"} }},
     { nick: "matsuni",  name: "Мария Наумова", role: "SMM",        photo: "" }
   ],
 
