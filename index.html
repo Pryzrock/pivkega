@@ -73,6 +73,9 @@ h2 small{display:block;margin-top:8px;font:500 italic 15px var(--font);color:var
 .atitle{font:800 italic 20px var(--font);text-transform:uppercase}
 .aevent{color:var(--muted);font-size:15px}
 .place{font:800 italic 22px var(--font);color:var(--orange);white-space:nowrap}
+.achv-toggle{display:inline-block;margin-top:24px;padding:12px 22px;background:transparent;color:var(--orange);border:1px solid var(--orange);font:800 italic 14px var(--font);text-transform:uppercase;cursor:pointer;transform:skewX(-8deg)}
+.achv-toggle:hover{background:var(--orange);color:#0a0a0a}
+.achv-toggle[hidden]{display:none}
 
 .news{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:20px}
 .ncard{display:flex;flex-direction:column;background:var(--panel);border-bottom:3px solid var(--orange);text-decoration:none;transition:transform .15s,background .15s}
@@ -172,7 +175,8 @@ body:has(dialog[open]){overflow:hidden}
 
   <section id="achievements">
     <h2>Достижения<small>Results</small></h2>
-    <ul class="achv" id="achvList"></ul>
+    <ul class="achv" id="achvList"><li class="empty">Загружаем достижения…</li></ul>
+    <button class="achv-toggle" id="achvToggle" type="button" aria-expanded="false" hidden>Показать все</button>
   </section>
 
   <section id="news">
@@ -252,13 +256,12 @@ const CONFIG = {
       settings: { extra: { NoteBook: "Apple MacBook Pro M4", Design: "PhotoShop '26", Photo: "Canon EC200", Video: "DJI Osmo 3"} } },
   ],
 
-  // ДОСТИЖЕНИЯ
-  achievements: [
-    { year: 2026, title: "YAR CS", event: "Чемпионат Ярославской обл.", place: "1 место" },
-    { year: 2026, title: "MCT",    event: "MCT WCUP #1",                place: "1 место" },
-    { year: 2026, title: "GUTS",   event: "GUTS NEWS: Sun Strike",      place: "1 место" },
-    { year: 2026, title: "Heaven", event: "Heaven Major",               place: "1 место" }
-  ],
+  // ДОСТИЖЕНИЯ загружаются напрямую из публичной Google-таблицы
+  achievementsSheet: {
+    spreadsheetId: "1lZqNoVr4h7XzhZ-K44YxNPLly72HFjqiFPh7LquewF4",
+    sheetName: "достижения",
+    apiKey: "AIzaSyAgpVpKbYIhX96y8wIyrHkkZuCES9pYjQA"
+  },
 
   footer: "© 2026 PIVNAYA KEGA. Все права защищены светлым и нефильтрованным."
 };
@@ -386,12 +389,78 @@ document.addEventListener("keydown", e => {
   if((e.key === "Enter" || e.key === " ") && e.target.matches && e.target.matches(".player[data-g]")){ e.preventDefault(); openCard(e.target); }
 });
 
-$("achvList").innerHTML = CONFIG.achievements.map(a => `
-  <li>
-    <span class="year">${esc(a.year)}</span>
-    <span><span class="atitle">${esc(a.title)}</span><br><span class="aevent">${esc(a.event)}</span></span>
-    <span class="place">${esc(a.place)}</span>
-  </li>`).join("") || '<p class="empty">Достижения скоро появятся.</p>';
+/* ---------- достижения из Google Sheets ---------- */
+(function(){
+  const cfg = CONFIG.achievementsSheet;
+  const list = $("achvList");
+  const toggle = $("achvToggle");
+  const PREVIEW_COUNT = 5;
+  let allAchievements = [];
+  let expanded = false;
+
+  function render(){
+    const visible = expanded ? allAchievements : allAchievements.slice(0, PREVIEW_COUNT);
+
+    if(!allAchievements.length){
+      list.innerHTML = '<li class="empty">Достижения скоро появятся.</li>';
+      toggle.hidden = true;
+      return;
+    }
+
+    list.innerHTML = visible.map(a => `
+      <li>
+        <span class="year">${esc(a.year)}</span>
+        <span><span class="atitle">${esc(a.title)}</span><br><span class="aevent">${esc(a.description)}</span></span>
+        <span class="place">${esc(a.place)}</span>
+      </li>`).join("");
+
+    toggle.hidden = allAchievements.length <= PREVIEW_COUNT;
+    toggle.textContent = expanded ? "Свернуть" : "Показать все";
+    toggle.setAttribute("aria-expanded", String(expanded));
+  }
+
+  toggle.addEventListener("click", () => {
+    expanded = !expanded;
+    render();
+  });
+
+  async function loadAchievements(){
+    if(!cfg || !cfg.spreadsheetId || !cfg.apiKey ||
+       cfg.apiKey === "ВСТАВЬТЕ_СЮДА_GOOGLE_SHEETS_API_KEY"){
+      throw new Error("Не указан Google Sheets API key");
+    }
+
+    const range = encodeURIComponent("'" + cfg.sheetName + "'!A:D");
+    const endpoint = "https://sheets.googleapis.com/v4/spreadsheets/" +
+      encodeURIComponent(cfg.spreadsheetId) + "/values/" + range +
+      "?key=" + encodeURIComponent(cfg.apiKey) +
+      "&valueRenderOption=FORMATTED_VALUE";
+
+    const response = await fetch(endpoint);
+    if(!response.ok) throw new Error("Google Sheets API: " + response.status);
+
+    const data = await response.json();
+    const rows = Array.isArray(data.values) ? data.values : [];
+
+    // Первая строка — заголовки: Год, Название, Описание, Место.
+    // Остальные строки разворачиваем, чтобы начать с последней записи таблицы.
+    allAchievements = rows.slice(1).reverse()
+      .filter(row => row.some(cell => String(cell ?? "").trim() !== ""))
+      .map(row => ({
+        year: row[0] ?? "",
+        title: row[1] ?? "",
+        description: row[2] ?? "",
+        place: row[3] ?? ""
+      }));
+    render();
+  }
+
+  loadAchievements().catch(error => {
+    console.error("Не удалось загрузить достижения:", error);
+    list.innerHTML = '<li class="empty">Не удалось загрузить достижения. Проверьте доступ к таблице и настройки Google Sheets API.</li>';
+    toggle.hidden = true;
+  });
+})();
 
 /* искры на фоне (как на баннере) */
 (function(){
