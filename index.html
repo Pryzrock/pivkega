@@ -212,49 +212,12 @@ const CONFIG = {
     matches: 10   // сколько последних матчей показывать
   },
 
-  // СОСТАВ. photo — путь или ссылка на картинку (можно оставить пустым)
-  // Для окна с подробностями у любого игрока можно добавить:
-  //   faceit:   ссылка на профиль (https://www.faceit.com/ru/players/ник) или просто ник
-  //   steam:    ссылка на профиль Steam
-  //   telegram: @ник или ссылка
-  //   settings: { crosshair: "CSGO-xxxxx-...", sens: 0.9, dpi: 800, resolution: "1280x960",
-  //               scaling: "4:3 stretched", hz: "240 Гц", extra: { "Мышь": "Logitech G Pro X" } }
-  roster: [
-    { nick: "Y0r1K",    name: "Ярослав Труфанов",   role: "Entry",  photo: "players/yorik.png",
-      faceit: "https://www.faceit.com/ru/players/YarMusorDrop", steam: "https://steamcommunity.com/profiles/76561198929016105", telegram: "https://t.me/Y0R1Kss",
-      settings: { crosshair: "", sens: "1", dpi: "400", resolution: "1920x\n1080", scaling: "16:9", hz: "240", extra: {} } },
-    { nick: "Crownus",  name: "Дмитрий Иванников",  role: "Anchor", photo: "players/crownus.png",
-      faceit: "https://www.faceit.com/ru/players/Crownuss", steam: "https://steamcommunity.com/id/4ij/", telegram: "https://t.me/crownuss",
-      settings: { crosshair: "", sens: "0.94", dpi: "1000", resolution: "", scaling: "4:3", hz: "180", extra: {} } },
-    { nick: "MaKsYA",   name: "Максим Новотоцких",  role: "Rifler", photo: "",
-      faceit: "https://www.faceit.com/ru/players/-_-MaKsYA-_-", steam: "https://steamcommunity.com/id/MaKsYA___/", telegram: "https://t.me/MaKsYA_1",
-      settings: { crosshair: "", sens: "0.80", dpi: "800", resolution: "1280x\n960", scaling: "4:3", hz: "144", extra: {} }},
-    { nick: "3PLES",    name: "Константин Шабанов", role: "IGL",    photo: "players/3ples.png",
-      faceit: "https://www.faceit.com/ru/players/3pleS-", steam: "https://steamcommunity.com/id/KoZee--/", telegram: "https://t.me/th0u54nd3n3m135",
-      settings: { crosshair: "", sens: "", dpi: "", resolution: "", scaling: "", hz: "", extra: {} }},
-    { nick: "3ABNCNM",  name: "Кирилл Кегалов",     role: "AWPer",  photo: "players/zavisim.png",
-      faceit: "https://www.faceit.com/ru/players/3ABNCNM", steam: "https://steamcommunity.com/profiles/76561199011506930", telegram: "https://t.me/puzo19",
-      settings: { crosshair: "", sens: "0.84", dpi: "800", resolution: "1280x\n960", scaling: "4:3", hz: "390", extra: {Zoom: "1.17"} }}
-  ],
-
-  // ЗАМЕНЫ (можно удалить все строки — блок скроется)
-  subs: [
-    { nick: "arti4e",  name: "Артем Чернышов", role: "Anchor", photo: "players/arti4e.png",
-      faceit: "https://www.faceit.com/ru/players/uzsKHwTW07", steam: "https://steamcommunity.com/id/Tinkerrrrrrr/", telegram: "https://t.me/arti4ee",
-      settings: { crosshair: "", sens: "", dpi: "", resolution: "", scaling: "", hz: "", extra: {} }},
-    { nick: "Traweru", name: "Петр Калягин",   role: "Anchor", photo: "players/traweru.png",
-      faceit: "https://www.faceit.com/ru/players/Traweru", steam: "https://steamcommunity.com/id/221387/", telegram: "https://t.me/Pet3k",
-      settings: { crosshair: "", sens: "", dpi: "", resolution: "", scaling: "", hz: "", extra: {} }}
-  ],
-
-  // ТРЕНЕР И ШТАБ
-  staff: [
-    { nick: "Pryzrock", name: "Олег Зимин",    role: "Head Coach", photo: "players/pryz.png",
-      faceit: "https://www.faceit.com/ru/players/Pryzrock", steam: "https://steamcommunity.com/profiles/76561198929016105", telegram: "https://t.me/Y0R1Kss",
-      settings: { crosshair: "CSuXmGky6jYXBJh6qscjzFjEr6MyK9XPKu6bKPNRUHDfVP", sens: "1.67", dpi: "600", resolution: "1280\nx1024", scaling: "4:3", hz: "240", extra: {  } }},
-    { nick: "matsuni",  name: "Мария Наумова", role: "SMM",        photo: "players/matsuni.png",
-      settings: { extra: { NoteBook: "Apple MacBook Pro M4", Design: "PhotoShop '26", Photo: "Canon EC200", Video: "DJI Osmo 3"} } },
-  ],
+  // ИГРОКИ загружаются из отдельной вкладки той же Google-таблицы
+  playersSheet: {
+    spreadsheetId: "1lZqNoVr4h7XzhZ-K44YxNPLly72HFjqiFPh7LquewF4",
+    sheetName: "для сайта",
+    apiKey: "AIzaSyAgpVpKbYIhX96y8wIyrHkkZuCES9pYjQA"
+  },
 
   // ДОСТИЖЕНИЯ загружаются напрямую из публичной Google-таблицы
   achievementsSheet: {
@@ -293,9 +256,76 @@ function fill(listId, titleId, arr, g){
   if(!arr || !arr.length){ list.remove(); if(titleId) $(titleId).remove(); return; }
   list.innerHTML = arr.map((p, i) => card(p, g, i)).join("");
 }
-$("rosterList").innerHTML = CONFIG.roster.map((p, i) => card(p, "roster", i)).join("") || '<p class="empty">Состав скоро появится.</p>';
-fill("subsList", "subsTitle", CONFIG.subs, "subs");
-fill("staffList", "staffTitle", CONFIG.staff, "staff");
+
+/* ---------- состав из Google Sheets ---------- */
+(async function loadPlayers(){
+  const cfg = CONFIG.playersSheet;
+  try{
+    if(!cfg || !cfg.spreadsheetId || !cfg.apiKey) throw new Error("Не настроено подключение к таблице");
+    const range = encodeURIComponent("'" + cfg.sheetName + "'!A:N");
+    const endpoint = "https://sheets.googleapis.com/v4/spreadsheets/" +
+      encodeURIComponent(cfg.spreadsheetId) + "/values/" + range +
+      "?key=" + encodeURIComponent(cfg.apiKey) +
+      "&valueRenderOption=FORMATTED_VALUE";
+    const response = await fetch(endpoint);
+    if(!response.ok) throw new Error("Google Sheets API: " + response.status);
+    const data = await response.json();
+    const rows = Array.isArray(data.values) ? data.values.slice(1) : [];
+    const clean = v => String(v ?? "").trim();
+    const extraFields = value => {
+      const out = {};
+      const raw = clean(value);
+      if(!raw) return out;
+      raw.split(";").forEach(part => {
+        const item = part.trim();
+        if(!item) return;
+        const pos = item.indexOf(":");
+        if(pos > 0){
+          const key = item.slice(0, pos).trim();
+          const val = item.slice(pos + 1).trim().replace(/^["']|["']$/g, "");
+          if(key && val) out[key] = val;
+        }else{
+          out["Дополнительно"] = item;
+        }
+      });
+      return out;
+    };
+    const players = rows
+      .filter(row => row.some(cell => clean(cell) !== ""))
+      .map(row => ({
+        nick: clean(row[0]),
+        name: clean(row[1]),
+        role: clean(row[2]),
+        photo: clean(row[3]),
+        faceit: clean(row[4]),
+        steam: clean(row[5]),
+        telegram: clean(row[6]),
+        settings: {
+          crosshair: clean(row[7]),
+          sens: clean(row[8]),
+          dpi: clean(row[9]),
+          resolution: clean(row[10]).replace(/\\\\n/g, "\\n"),
+          scaling: clean(row[11]),
+          hz: clean(row[12]),
+          extra: extraFields(row[13])
+        }
+      })).filter(p => p.nick || p.name);
+    CONFIG.roster = players.slice(0, 5);
+    CONFIG.subs = players.slice(5, 8);
+    CONFIG.staff = players.slice(8, 10);
+    $("rosterList").innerHTML = CONFIG.roster.map((p, i) => card(p, "roster", i)).join("") ||
+      '<p class="empty">Состав скоро появится.</p>';
+    fill("subsList", "subsTitle", CONFIG.subs, "subs");
+    fill("staffList", "staffTitle", CONFIG.staff, "staff");
+  }catch(error){
+    console.error("Не удалось загрузить состав:", error);
+    $("rosterList").innerHTML = '<p class="empty">Не удалось загрузить состав. Проверьте доступ к вкладке «для сайта» и настройки Google Sheets API.</p>';
+    $("subsList").remove(); $("subsTitle").remove();
+    $("staffList").remove(); $("staffTitle").remove();
+  }
+})();
+// Игроки будут добавлены после загрузки вкладки Google Sheets.
+$("rosterList").innerHTML = '<p class="empty">Загружаем состав…</p>';
 
 /* ---------- окно игрока ---------- */
 const dlg = $("pm"), pmBody = $("pmBody");
